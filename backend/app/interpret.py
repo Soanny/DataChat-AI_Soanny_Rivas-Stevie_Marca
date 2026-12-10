@@ -9,10 +9,12 @@ RULES = '''Eres el intérprete de instrucciones de DataChat. Devuelve solo un ob
 async def interpret(message: str) -> Operation:
     key=setting('GEMINI_API_KEY'); model=setting('GEMINI_MODEL','gemini-3.5-flash')
     if not key: raise RuntimeError('Falta configurar GEMINI_API_KEY.')
+    fallback=setting('GEMINI_FALLBACK_MODEL','gemini-flash-lite-latest')
+    sequence=[model,model,fallback,fallback] if fallback and fallback!=model else [model]*4
     async with httpx.AsyncClient(timeout=35) as client:
-        for attempt in range(4):
-            if attempt: await asyncio.sleep(2*attempt)  # reintento ante límites temporales del proveedor
-            res=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':key},json={'systemInstruction':{'parts':[{'text':RULES}]},'contents':[{'role':'user','parts':[{'text':message}]}],'generationConfig':{'responseMimeType':'application/json','temperature':0}})
+        for attempt,name in enumerate(sequence):
+            if attempt: await asyncio.sleep(1.5)  # reintento y modelo alternativo ante límites temporales del proveedor
+            res=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent',headers={'x-goog-api-key':key},json={'systemInstruction':{'parts':[{'text':RULES}]},'contents':[{'role':'user','parts':[{'text':message}]}],'generationConfig':{'responseMimeType':'application/json','temperature':0}})
             if res.status_code not in (429,500,503): break
     res.raise_for_status()
     try:
