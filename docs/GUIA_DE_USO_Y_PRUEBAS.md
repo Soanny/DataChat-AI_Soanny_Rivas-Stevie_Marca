@@ -24,10 +24,8 @@ Usar una cuenta de demostración y cargar los datos ficticios desde Tablas. Los 
 | Logout | Cerrar sesión y volver a intentar acceder a una ruta privada | Solicitud de inicio de sesión |
 | CI/CD | Hacer un cambio menor y subirlo a main | Pruebas y compilación antes del deploy; versión pública verificada |
 
-## Qué observar durante la exposición
+## Comportamiento del sistema
 
 La sentencia SQL se presenta como plantilla parametrizada, con `%s` en lugar de concatenar los valores. En las confirmaciones se muestran además los parámetros propuestos. La confirmación es de un solo uso y expira en cinco minutos. Los informes de ventas emplean JOIN y agregaciones. El historial diferencia ejecuciones, cancelaciones, aclaraciones y errores de mutación.
 
 No se permiten sentencias libres ni administración de esquemas. Las consultas están limitadas a 100 registros. La sesión se guarda en la pestaña y al expirar se solicita iniciar sesión otra vez. No hay autenticación con proveedores externos ni recuperación de contraseña en esta versión.
-
-Los resultados esperados de esta guía no constituyen evidencias de ejecución. Capturar únicamente resultados obtenidos en el sistema real.

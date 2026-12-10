@@ -1,6 +1,6 @@
 # Ejecutar DataChat AI en Windows
 
-Esta carpeta contiene la aplicación real: React + FastAPI + PostgreSQL/Supabase + Gemini. El chat consulta y modifica registros guardados en PostgreSQL; no utiliza respuestas ni resultados simulados.
+Aplicación React + FastAPI + PostgreSQL/Supabase + Gemini. El chat consulta y modifica registros guardados en PostgreSQL.
 
 ## Primera preparación
 
