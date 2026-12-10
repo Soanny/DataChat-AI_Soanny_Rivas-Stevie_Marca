@@ -6,6 +6,9 @@ Proyecto del curso **Base de Datos II**.
 
 **Integrantes:** Soanny Rivas · Stevie Marca
 
+- **Aplicación:** https://datachat-ai-w659.onrender.com
+- **Repositorio:** https://github.com/Soanny/DataChat-AI_Soanny_Rivas-Stevie_Marca
+
 ## Funcionalidades
 
 - Registro e inicio de sesión con correo y contraseña.
