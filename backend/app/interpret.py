@@ -1,3 +1,4 @@
+import asyncio
 import httpx
 from pydantic import ValidationError
 from .config import setting
@@ -9,7 +10,10 @@ async def interpret(message: str) -> Operation:
     key=setting('GEMINI_API_KEY'); model=setting('GEMINI_MODEL','gemini-3.5-flash')
     if not key: raise RuntimeError('Falta configurar GEMINI_API_KEY.')
     async with httpx.AsyncClient(timeout=35) as client:
-        res=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':key},json={'systemInstruction':{'parts':[{'text':RULES}]},'contents':[{'role':'user','parts':[{'text':message}]}],'generationConfig':{'responseMimeType':'application/json','temperature':0}})
+        for attempt in range(4):
+            if attempt: await asyncio.sleep(2*attempt)  # reintento ante límites temporales del proveedor
+            res=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':key},json={'systemInstruction':{'parts':[{'text':RULES}]},'contents':[{'role':'user','parts':[{'text':message}]}],'generationConfig':{'responseMimeType':'application/json','temperature':0}})
+            if res.status_code not in (429,500,503): break
     res.raise_for_status()
     try:
         parts=res.json()['candidates'][0]['content']['parts']
