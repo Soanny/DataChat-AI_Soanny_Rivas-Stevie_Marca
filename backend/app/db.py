@@ -95,6 +95,15 @@ def history(uid):
         cur.execute('SELECT id,instruccion,consulta_sql,tipo_operacion,estado,resultado,fecha_hora FROM datachat.historial ORDER BY fecha_hora DESC,id DESC LIMIT 100')
         return safe_json(cur.fetchall())
 
+def stats(uid):
+    with transaction(uid) as cur:
+        cur.execute('''SELECT (SELECT COUNT(*) FROM datachat.productos) AS productos,
+          (SELECT COUNT(*) FROM datachat.clientes) AS clientes,
+          (SELECT COUNT(*) FROM datachat.ventas) AS ventas,
+          (SELECT COALESCE(SUM(total),0) FROM datachat.ventas) AS ingresos,
+          (SELECT COUNT(*) FROM datachat.productos WHERE stock<=5) AS stock_bajo''')
+        return safe_json(cur.fetchone())
+
 def demo(uid):
     with transaction(uid) as cur:
         cur.execute('SELECT datachat.cargar_demo() AS created'); return cur.fetchone()['created']

@@ -40,15 +40,20 @@ async def auth_request(method,path,body=None,token=None):
             return await client.request(method,url.rstrip('/')+'/auth/v1/'+path,headers=headers,json=body)
     except httpx.HTTPError: raise HTTPException(503,'El servicio de autenticación no está disponible.') from None
 
-async def user(credentials: HTTPAuthorizationCredentials | None=Depends(bearer)):
-    if not credentials: raise HTTPException(401,'Inicia sesión para continuar.')
+DEMO_USER_ID=setting('DEMO_USER_ID','00000000-0000-4000-8000-00000000da7a')
+
+def guest_user(): return {'id':DEMO_USER_ID,'email':'','name':'Invitado','guest':True}
+
+async def user(request: Request, credentials: HTTPAuthorizationCredentials | None=Depends(bearer)):
+    if not credentials:
+        current=guest_user(); current['rate_key']='ip:'+str(request.client.host if request.client else 'unknown'); return current
     result=await auth_request('GET','user',token=credentials.credentials)
     if result.status_code>=500: raise HTTPException(503,'Autenticación no disponible.')
     if result.status_code!=200: raise HTTPException(401,'Tu sesión expiró. Inicia sesión nuevamente.')
     try:
         data=result.json(); uid=str(UUID(data['id']))
     except (KeyError,ValueError,TypeError): raise HTTPException(401,'Sesión inválida.') from None
-    return {'id':uid,'email':data.get('email',''),'name':(data.get('user_metadata') or {}).get('name','Usuario')}
+    return {'id':uid,'email':data.get('email',''),'name':(data.get('user_metadata') or {}).get('name','Usuario'),'guest':False,'rate_key':uid}
 
 class Credentials(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -92,7 +97,12 @@ async def login(body:Credentials,request:Request):
     data=res.json(); return {'access_token':data['access_token'],'expires_in':data.get('expires_in',3600)}
 
 @app.get('/api/me')
-async def me(current=Depends(user)): return current
+async def me(current=Depends(user)): return {k:v for k,v in current.items() if k!='rate_key'}
+
+@app.get('/api/stats')
+async def stats(current=Depends(user)):
+    limit('read:'+current['rate_key'],60)
+    return await call_db(db.stats,current['id'])
 
 @app.post('/api/auth/logout')
 async def logout(credentials:HTTPAuthorizationCredentials | None=Depends(bearer)):
@@ -106,7 +116,7 @@ async def call_db(fn,*args):
 
 @app.post('/api/chat')
 async def chat(body:Message,current=Depends(user)):
-    limit('chat:'+current['id'],12)
+    limit('chat:'+current['rate_key'],12)
     if not body.message.strip(): raise HTTPException(400,'Escribe una instrucción.')
     try: op=await interpret(body.message.strip())
     except (httpx.HTTPError,RuntimeError,ValueError): raise HTTPException(503,'El servicio de interpretación no está disponible. Revisa la configuración o intenta nuevamente.') from None
@@ -114,22 +124,23 @@ async def chat(body:Message,current=Depends(user)):
 
 @app.post('/api/confirm')
 async def confirm(body:Decision,current=Depends(user)):
-    limit('confirm:'+current['id'],30)
+    limit('confirm:'+current['rate_key'],30)
     return await call_db(db.confirm,current['id'],str(body.id),body.accept)
 
 @app.get('/api/tables/{name}')
 async def tables(name:str,current=Depends(user)):
-    limit('read:'+current['id'],60)
+    limit('read:'+current['rate_key'],60)
     return await call_db(db.table,current['id'],name)
 
 @app.get('/api/history')
 async def history(current=Depends(user)):
-    limit('read:'+current['id'],60)
+    limit('read:'+current['rate_key'],60)
     return await call_db(db.history,current['id'])
 
 @app.post('/api/demo')
 async def demo(current=Depends(user)):
-    limit('demo:'+current['id'],5)
+    if current['guest']: raise HTTPException(403,'El modo invitado ya incluye datos de demostración.')
+    limit('demo:'+current['rate_key'],5)
     created=await call_db(db.demo,current['id'])
     return {'message':'Datos ficticios de demostración cargados.' if created else 'Ya cargaste los datos de demostración.'}
 

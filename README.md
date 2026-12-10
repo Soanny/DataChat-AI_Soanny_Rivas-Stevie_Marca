@@ -11,6 +11,7 @@ Proyecto del curso **Base de Datos II**.
 
 ## Funcionalidades
 
+- Acceso directo en modo demostración, sin registro; inicio de sesión opcional para trabajar con datos propios.
 - Registro e inicio de sesión con correo y contraseña.
 - Consultas, inserciones, actualizaciones y eliminaciones desde el chat.
 - Confirmación previa de toda operación que modifica datos.
@@ -25,7 +26,7 @@ Proyecto del curso **Base de Datos II**.
 | --- | --- |
 | Frontend | React, TypeScript, Vite |
 | Backend | Python, FastAPI |
-| Lenguaje natural | Gemini API |
+| Lenguaje natural | Gemini API (gemini-3.5-flash) |
 | Base de datos | PostgreSQL (Supabase) |
 | Autenticación | Supabase Auth |
 | CI/CD | GitHub Actions |
@@ -78,6 +79,8 @@ pip install -r backend/requirements.txt
 cd frontend && npm ci && npm run build && cd ..
 cd backend && uvicorn app.main:app --port 8000
 ```
+
+Para cargar los datos de demostración (30 productos, 25 clientes y 90 ventas), ejecutar una vez `python scripts/seed_demo.py`; el script no duplica registros si se vuelve a ejecutar.
 
 La aplicación queda disponible en http://localhost:8000. En Windows también se pueden usar `preparar.ps1` e `iniciar.ps1`.
 

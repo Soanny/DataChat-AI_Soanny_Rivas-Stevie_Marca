@@ -13,8 +13,16 @@ def clear():
     main.app.dependency_overrides.clear(); main.buckets.clear()
 
 def test_health(): assert client.get('/api/health').json()['status']=='ok'
-@pytest.mark.parametrize('method,path,body',[('GET','/api/me',None),('GET','/api/history',None),('GET','/api/tables/productos',None),('POST','/api/chat',{'message':'hola'}),('POST','/api/confirm',{'id':UID,'accept':True}),('POST','/api/demo',{})])
-def test_private(method,path,body): assert client.request(method,path,json=body).status_code==401
+def test_guest_access():
+    me=client.get('/api/me').json()
+    assert me['guest'] is True and me['id']==main.DEMO_USER_ID and 'rate_key' not in me
+
+def test_guest_uses_demo_account(monkeypatch):
+    seen=[]
+    monkeypatch.setattr(main.db,'table',lambda uid,name: seen.append(uid) or {'rows':[]})
+    assert client.get('/api/tables/productos').status_code==200 and seen==[main.DEMO_USER_ID]
+
+def test_guest_cannot_reload_demo(): assert client.post('/api/demo',json={}).status_code==403
 
 def test_invalid_token(monkeypatch):
     async def fake(*args,**kw): return httpx.Response(401)
@@ -37,7 +45,7 @@ def test_registration(monkeypatch):
     assert client.post('/api/auth/register',json={'name':'Prueba','email':'a@example.test','password':'pass12345'}).status_code==200
 
 def test_chat_dispatch(monkeypatch):
-    main.app.dependency_overrides[main.user]=lambda:{'id':UID}
+    main.app.dependency_overrides[main.user]=lambda:{'id':UID,'rate_key':UID,'guest':False}
     async def fake(msg): return Operation(action='select',table='productos')
     def execute(uid,msg,op):
         assert uid==UID and op.table=='productos';return {'kind':'result','rows':[{'id':1}]}
@@ -45,7 +53,7 @@ def test_chat_dispatch(monkeypatch):
     assert client.post('/api/chat',json={'message':'Muéstrame productos'}).json()['rows']==[{'id':1}]
 
 def test_confirm_dispatch(monkeypatch):
-    main.app.dependency_overrides[main.user]=lambda:{'id':UID}
+    main.app.dependency_overrides[main.user]=lambda:{'id':UID,'rate_key':UID,'guest':False}
     def fake(uid,key,accept):
         assert uid==UID and key==UID and not accept;return {'kind':'cancelled'}
     monkeypatch.setattr(main.db,'confirm',fake)
@@ -73,7 +81,7 @@ def test_email_normalization(monkeypatch):
 
 
 def test_interpreter_unavailable(monkeypatch):
-    main.app.dependency_overrides[main.user]=lambda:{'id':UID}
+    main.app.dependency_overrides[main.user]=lambda:{'id':UID,'rate_key':UID,'guest':False}
     async def fail(message):
         raise RuntimeError('private-provider-details')
     monkeypatch.setattr(main,'interpret',fail)
@@ -83,7 +91,7 @@ def test_interpreter_unavailable(monkeypatch):
 
 
 def test_no_database_details_exposed(monkeypatch):
-    main.app.dependency_overrides[main.user]=lambda:{'id':UID}
+    main.app.dependency_overrides[main.user]=lambda:{'id':UID,'rate_key':UID,'guest':False}
     def fail(*args):
         raise RuntimeError('postgresql://private-secret@provider/database')
     monkeypatch.setattr(main.db,'table',fail)
