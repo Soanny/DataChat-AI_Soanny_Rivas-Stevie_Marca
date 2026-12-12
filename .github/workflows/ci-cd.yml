@@ -74,7 +74,7 @@ jobs:
       - name: Desplegar el commit probado y verificarlo
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
-          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+          RENDER_SERVICE_ID: srv-dcd5b3k9v7es7392fvcg
+          PUBLIC_URL: https://datachat-ai-w659.onrender.com
           DEPLOY_COMMIT: ${{ github.sha }}
         run: python scripts/deploy.py

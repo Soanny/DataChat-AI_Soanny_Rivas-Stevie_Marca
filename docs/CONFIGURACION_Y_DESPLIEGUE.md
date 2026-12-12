@@ -79,8 +79,8 @@ En el repositorio, Settings → Secrets and variables → Actions, configura:
 | Tipo | Nombre | Valor |
 | --- | --- | --- |
 | Secret | RENDER_API_KEY | Clave de la API de Render |
-| Secret | RENDER_SERVICE_ID | ID del servicio |
-| Variable | PUBLIC_URL | URL HTTPS pública, sin `/api/health` |
+| Workflow (`env`) | RENDER_SERVICE_ID | ID del servicio |
+| Workflow (`env`) | PUBLIC_URL | URL HTTPS pública, sin `/api/health` |
 
 En Actions, abre `Pruebas y despliegue` y ejecuta Run workflow en `main`, o realiza un cambio y súbelo. El workflow comprueba PostgreSQL y la compilación; solo si todo pasa solicita el despliegue del SHA probado. Espera el estado `live` y verifica que `/api/health` corresponda al mismo SHA. Si faltan secretos, el job falla explícitamente. Las pull requests solo ejecutan pruebas.
 
